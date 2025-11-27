@@ -1,0 +1,47 @@
+services:
+  # --- PostgreSQL Database Service ---
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DATABASE_NAME:-MockVault_db}
+      POSTGRES_USER: ${DATABASE_USERNAME:-MockVault_user}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-MockVault_pass}
+    ports:
+      - '${DATABASE_PORT:-5432}:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${DATABASE_USERNAME:-MockVault_user}']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - backend
+
+  # --- Redis Cache/Queue Service ---
+  redis:
+    image: redis:7-alpine # Lightweight Redis 7 image
+    restart: unless-stopped
+    ports:
+      - '${REDIS_PORT:-6379}:6379'
+    volumes:
+      - redis_data:/data # Volume for persistent Redis data
+    networks:
+      - backend
+    # Redis healthcheck to ensure it is ready
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+networks:
+  backend:
+    driver: bridge
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data: # Define the new volume for Redis
+    driver: local
